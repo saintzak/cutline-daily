@@ -1,0 +1,17 @@
+node_modules/
+dist/
+.devvit/
+*.log
+.DS_Store
+Thumbs.db
+coverage/
+qa-screenshots/
+.env
+.upload.log
+task_plan.md
+AGENTS.md
+CLAUDE.md
+HANDOFF.md
+.qa/
+recordings/
+.dev.log

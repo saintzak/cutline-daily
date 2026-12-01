@@ -1,0 +1,111 @@
+@import 'tailwindcss';
+
+:root {
+  --mat-deep: #14201a;
+  --mat-base: #1b2a22;
+  --mat-surface: #22352b;
+  --mat-border: rgba(222, 242, 228, 0.15);
+  --mat-border-strong: rgba(222, 242, 228, 0.3);
+  --paper-ivory: #f3efe4;
+  --paper-muted: #b8c6bc;
+  --accent-vermilion: #d94b38;
+  --accent-vermilion-hover: #c33d2b;
+  --accent-mint: #5eeaa0;
+  --accent-ochre: #e8b84b;
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  background-color: var(--mat-deep);
+  color: var(--paper-ivory);
+  font-family:
+    'Space Grotesk',
+    'SF Pro Display',
+    'Helvetica Neue',
+    -apple-system,
+    BlinkMacSystemFont,
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.font-mono-tabular {
+  font-family: 'JetBrains Mono', 'SF Mono', 'Consolas', ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.studio-card {
+  background: var(--mat-base);
+  border: 1px solid var(--mat-border);
+  border-radius: 10px;
+}
+
+.studio-btn-primary {
+  background-color: var(--accent-vermilion);
+  color: #faf6ec;
+  border: 1px solid rgba(255, 232, 220, 0.22);
+  border-radius: 6px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  transition:
+    background-color 140ms ease,
+    transform 100ms ease;
+  cursor: pointer;
+}
+
+.studio-btn-primary:hover:not(:disabled) {
+  background-color: var(--accent-vermilion-hover);
+}
+
+.studio-btn-primary:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.studio-btn-primary:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.studio-btn-secondary {
+  background-color: rgba(243, 239, 228, 0.07);
+  color: var(--paper-ivory);
+  border: 1px solid var(--mat-border-strong);
+  border-radius: 6px;
+  font-weight: 600;
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease,
+    transform 100ms ease;
+  cursor: pointer;
+}
+
+.studio-btn-secondary:hover:not(:disabled) {
+  background-color: rgba(243, 239, 228, 0.13);
+  border-color: rgba(243, 239, 228, 0.45);
+}
+
+.studio-btn-secondary:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.studio-scroll::-webkit-scrollbar {
+  width: 5px;
+}
+
+.studio-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.studio-scroll::-webkit-scrollbar-thumb {
+  background: rgba(222, 242, 228, 0.2);
+  border-radius: 4px;
+}
