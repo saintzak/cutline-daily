@@ -50,6 +50,16 @@ function formatTribeInsight(
   return `${label} (${pct}% of r/${subredditName})`;
 }
 
+function buildCutNudge(ev: CutEvaluation, targetSmallRatio: number): string | null {
+  if (ev.sealTorn) return 'Wax seal cracked. Angle the blade around it next time.';
+  if (ev.finalAccuracy >= 96) return null;
+  const targetSmall = Math.round(Math.min(targetSmallRatio, 1 - targetSmallRatio) * 1000) / 10;
+  const delta = ev.smallPercent - targetSmall;
+  if (Math.abs(delta) < 0.5) return null;
+  const side = delta < 0 ? 'larger' : 'smaller';
+  return `Small piece ${ev.smallPercent.toFixed(1)}%, aim for ${targetSmall.toFixed(1)}%. Slide the line toward the ${side} piece.`;
+}
+
 export function GameApp() {
   const [initData, setInitData] = useState<InitResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -287,6 +297,8 @@ export function GameApp() {
     runStartMsRef.current = Date.now();
   };
 
+  const cutNudge = currentEval ? buildCutNudge(currentEval, activeChallenge.targetSmallRatio) : null;
+
   const issueStr = String(puzzle.issueNumber).padStart(3, '0');
   const targetSmall = Math.round(activeChallenge.targetSmallRatio * 100);
   const targetLarge = 100 - targetSmall;
@@ -414,6 +426,11 @@ export function GameApp() {
                   ({currentEval.smallPercent.toFixed(1)}% / {currentEval.largePercent.toFixed(1)}%)
                 </span>
               </div>
+              {cutNudge && (
+                <div className="text-[11px] font-mono-tabular text-[#B8C6BC] truncate mt-0.5">
+                  {cutNudge}
+                </div>
+              )}
               <div className="text-[11px] font-mono-tabular text-[#E8C97E] truncate mt-0.5">
                 {formatTribeInsight(
                   currentEval.tribe,

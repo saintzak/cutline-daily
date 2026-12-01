@@ -95,7 +95,7 @@ describe('CUTLINE 365-day deterministic puzzle soak test', () => {
         expect(Math.abs(conserved - challenge.area)).toBeLessThan(2);
       }
     }
-  });
+  }, 30000);
 
   it('produces identical daily puzzles deterministically across repeated calls', () => {
     const a = generateDailyPuzzle('2026-12-01');

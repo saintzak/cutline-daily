@@ -468,7 +468,7 @@ export function evaluateCut(challenge: CutChallenge, line: CutLine): CutEvaluati
 
   const targetSmall = Math.min(challenge.targetSmallRatio, 1 - challenge.targetSmallRatio);
   const error = Math.abs(smallRatio - targetSmall);
-  const rawAccuracy = Math.max(0, Math.min(100, Math.round((100 - error * 200) * 10) / 10));
+  const rawAccuracy = Math.max(0, Math.min(100, Math.round((100 - error * 140) * 10) / 10));
 
   const sealTorn = cutLineTearsSeal(line, challenge.seal);
   const finalAccuracy = Math.max(

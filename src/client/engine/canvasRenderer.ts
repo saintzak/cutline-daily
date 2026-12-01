@@ -387,10 +387,23 @@ function drawWaxSeal(
   seal: WaxSeal,
   warning: boolean,
   torn: boolean,
-  nowMs: number
+  nowMs: number,
+  showIdleRing = false
 ): void {
   ctx.save();
   ctx.translate(seal.x, seal.y);
+
+  // Soft standing ring so the seal reads as an obstacle before the first drag
+  if (!warning && !torn && showIdleRing) {
+    const breathe = 0.5 + 0.5 * Math.sin(nowMs * 0.004);
+    ctx.beginPath();
+    ctx.arc(0, 0, seal.radius + 10 + breathe * 3, 0, Math.PI * 2);
+    ctx.strokeStyle = `rgba(255, 140, 126, ${0.4 + breathe * 0.35})`;
+    ctx.lineWidth = 2;
+    ctx.setLineDash([4, 6]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
 
   // Warning halo when blade is currently intersecting the wax seal
   if (warning && !torn) {
@@ -568,7 +581,7 @@ export function renderCutlineFrame(
     // Subtle paper spec watermark near shape centroid (below seal if present)
     if (challenge.seal) {
       const bladeHitsSeal = dragLine ? cutLineTearsSeal(dragLine, challenge.seal) : false;
-      drawWaxSeal(ctx, challenge.seal, bladeHitsSeal, false, state.nowMs);
+      drawWaxSeal(ctx, challenge.seal, bladeHitsSeal, false, state.nowMs, true);
     }
 
     // Contextual first-time animated ghost swipe cue (disappears instantly on first touch)

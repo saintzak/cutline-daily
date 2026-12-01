@@ -65,13 +65,13 @@ export function SplashApp() {
 
   return (
     <div className="h-full w-full bg-[#14201A] text-[#F3EFE4] flex items-center justify-center p-3 sm:p-5 overflow-hidden">
-      <div className="w-full max-w-[700px] h-full max-h-[480px] studio-card grid grid-cols-1 sm:grid-cols-[1.02fr_1fr] overflow-hidden shadow-[0_14px_36px_rgba(6,12,9,0.5)]">
+      <div className="w-full max-w-[780px] h-full max-h-[500px] studio-card grid grid-cols-1 sm:grid-cols-[1.02fr_1fr] overflow-hidden shadow-[0_14px_36px_rgba(6,12,9,0.5)]">
         {/* Live 2D Canvas Preview of Today's Cut 01 */}
         <div className="relative bg-[#182620] flex flex-col items-center justify-center gap-2 p-2.5 sm:p-4 border-b sm:border-b-0 sm:border-r border-[rgba(222,242,228,0.14)] min-h-[205px]">
           <div className="self-start px-2 py-0.5 rounded bg-[rgba(20,32,26,0.9)] border border-[rgba(222,242,228,0.18)] text-[10px] font-mono-tabular tracking-wider text-[#D6E4DA]">
             SHEET 01 · {puzzle.cuts[0].shapeName.toUpperCase()}
           </div>
-          <div className="w-[168px] h-[168px] sm:w-[272px] sm:h-[272px] rounded-md overflow-hidden border border-[rgba(222,242,228,0.2)]">
+          <div className="w-[168px] h-[168px] sm:w-[316px] sm:h-[316px] rounded-md overflow-hidden border border-[rgba(222,242,228,0.2)]">
             <canvas ref={canvasRef} className="w-full h-full block" />
           </div>
         </div>
@@ -92,8 +92,7 @@ export function SplashApp() {
             </h1>
 
             <p className="mt-2.5 text-xs sm:text-sm leading-relaxed text-[#C4D2C8]">
-              Three precision paper cuts a day. Drag one straight line, hit the exact ratio, then
-              see where the rest of the subreddit cut.
+              One straight cut per sheet. Hit the split, then see where everyone else cut.
             </p>
           </div>
 
@@ -128,7 +127,7 @@ export function SplashApp() {
               onClick={(e) => {
                 requestExpandedMode(e.nativeEvent, 'game');
               }}
-              className="studio-btn-primary w-full py-3 px-4 text-sm flex items-center justify-center gap-2 whitespace-nowrap"
+              className="studio-btn-primary w-full py-3.5 px-4 text-base font-bold flex items-center justify-center gap-2 whitespace-nowrap"
             >
               <BladeMarkIcon className="w-4 h-4" />
               <span>{existingRun ? "Open Today's Scorecard" : "Play Today's 3 Cuts"}</span>
