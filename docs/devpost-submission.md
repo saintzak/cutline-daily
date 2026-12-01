@@ -1,86 +1,90 @@
-# Devpost Submission Copy — CUTLINE
+# Devpost Submission Copy: Cutline
 
-> Ready to copy-paste into the Devpost submission form for **Reddit's Game of the Day Hackathon** (`https://redditgameofday2026.devpost.com/`).  
-> Author: `@saintzak` (`https://devpost.com/saintzak` | `https://github.com/saintzak`)
-
----
+Copy into the Devpost form for Reddit's Game of the Day Hackathon. Every claim below was checked against the code or run in the real app. Author: @saintzak.
 
 ## Project name
 
-`CUTLINE`
+Cutline
 
-## Tagline / Elevator pitch (short description)
+## Tagline
 
-A 60-second daily precision paper-cutting game for Reddit where you slice three geometric sheets and compare your angle against the rest of the subreddit.
+A daily paper-cutting game for Reddit. Draw one straight line per sheet, then see where everyone else cut.
 
-## Built with (tags)
+## Built with
 
-`devvit`, `typescript`, `react`, `html5-canvas`, `hono`, `redis`, `tailwindcss`, `vite`, `web-audio-api`
+devvit, typescript, react, html5-canvas, hono, redis, tailwindcss, vite, web-audio-api
+
+## Links to fill in
+
+- App listing: https://developers.reddit.com/apps/cutline-dailyyyy (leave it private, do not click Publish)
+- Demo post: link to the Cutline post in r/cutline_dailyyyy_dev (the subreddit must stay public until Dec 16, 2026)
+- Code: your public GitHub repo link
+- Video: upload `recordings/cutline-demo-final.mp4` (41 seconds) to YouTube or Vimeo, then paste the link
 
 ---
 
-## About the project (Main Devpost description)
+## About the project
 
 ### Inspiration
 
-Most daily web games lean on text input: guessing five-letter words, typing trivia answers, or matching categories. Those formats work well, yet they all require a keyboard and feel slow when scrolling through a mobile Reddit feed with one thumb.
-
-I wanted to build a daily game that feels tactile from the first second, works identically with a thumb swipe on mobile and a mouse drag on desktop, and gives a subreddit something visual to argue about in the comments. The visual direction comes from green self-healing Olfa cutting mats, ruled centimeter grids, and thick archival cardstock on a drafting desk.
+Most daily games ask you to type. That is slow with one thumb on a phone feed. I wanted a daily game with one input, a drag, that feels the same on a phone and on a desktop and gives a subreddit something to compare and talk about. The look comes from a green self-healing cutting mat, a ruled centimeter grid and thick cardstock.
 
 ### What it does
 
-Every day at 00:00 UTC, CUTLINE deals the same three cardstock sheets to every player in a subreddit:
+Every day at 00:00 UTC everyone in a subreddit gets the same three sheets of paper. You drag one straight line across each sheet to split it into a target ratio.
 
-1. Sheet 01 is a clean 50/50 halving cut on an asymmetric silhouette (such as an Origami Wing, Bauhaus Bracket, or Swallowtail Pennant).
-2. Sheet 02 asks for an uneven ratio like 30/70 or 35/65.
-3. Sheet 03 stamps a crimson wax seal onto the cardstock. Cutting through the seal cracks it and deducts 15 percentage points, forcing you to look for a diagonal or shifted blade angle instead of slicing straight across the middle.
+1. Sheet 1 is always a 50/50 split, so a new player can score well on the first try.
+2. Sheet 2 asks for an uneven ratio such as 35/65.
+3. Sheet 3 has a wax seal on the paper. Cutting through it costs 15 points, so you have to find another angle.
 
-When you release a stroke, the paper splits physically along your exact line and shows both area percentages to 0.1%. Moments later, the mat reveals the **Subreddit Cut Cloud**: faint golden traces aggregated from everyone else in that subreddit who cut the same sheet today, paired with a dashed emerald optimal cut line. Right away you can see whether you joined the horizontal majority or spotted a sneaky diagonal angle.
+When you let go, the sheet splits along your exact line and shows both areas to 0.1%. A dashed line shows the best possible cut. Faint lines show where other people in the subreddit cut that sheet. After a cut, a short line tells you how your cut compares: for example, how many people cut the same way, or a hint to slide the line toward the larger or smaller piece. A cut that is both accurate (95% or better) and rare (a quarter of the subreddit or fewer cut that way) earns a Lone Blade badge.
 
-At the end of the three sheets, CUTLINE shows a single studio scorecard with your average score, rank stamp, active streak, and subreddit standing. From that card, players can:
+After sheet 3 you get a scorecard with your average accuracy, rank title, streak, subreddit rank and the day's leaderboard. From it you can:
 
-- Post a spoiler-free Markdown scorecard directly into the post comments with one click (showing accuracy bars and cutting style, never spoiling the exact winning angle).
-- Equip an earned subreddit user flair tied to streak or accuracy milestones.
-- Check the live daily subreddit leaderboard complete with Reddit Snoovatars.
-- Open the 7-day Archive tab to practice previous daily issues without waiting for midnight UTC.
+- Post a spoiler-free result to the post's comments. It is posted only when you press the button. The card shows one square per sheet, the accuracy of each cut, and a question for replies.
+- Equip a subreddit user flair that you earned through streaks or accuracy.
+- Open the Archive and practice any of the last seven days.
+- Replay the day's sheets in unranked practice. Practice never touches the leaderboard or your streak.
+- Unlock the Master Cut with a 95% average: one extra, harder sheet with a small target ratio and a wax seal. It is unranked.
 
-Logged-out visitors can still play the full daily game in guest mode without hitting login errors.
+Players who are not signed in can play everything. They just don't get a streak or a leaderboard spot.
 
-### How we built it
+### How I built it
 
-CUTLINE is built natively on Devvit Web (`0.15.6`) with React 19, TypeScript, Tailwind CSS, HTML5 2D Canvas, Hono, and Devvit Redis.
+Cutline is a Devvit Web app (0.15.6) using React 19, TypeScript, Tailwind CSS, HTML5 Canvas, Hono and Devvit Redis.
 
-- **Exact concave polygon splitting (`src/shared/geometry.ts`)**: Standard convex polygon clipping leaves ugly zero-width bridges when slicing concave shapes like U-notches, swallowtail pennants, or stepped brackets. I wrote a bridge-free planar splitter using symbolic vertex perturbation and ordered Jordan-curve chord pairing, so concave shapes split cleanly into separate physical pieces while conserving exact area.
-- **Deterministic daily generator with a 365-day soak test (`src/shared/daily.ts`)**: Sixteen parameterized polygon families are combined using an FNV-1a + Mulberry32 seed derived from the UTC date. Before locking Sheet 03's wax seal placement, the generator sweeps 72 angles with 22-step binary search to verify a clean seal-free solution above 99.4% accuracy exists. Automated unit tests run all 365 consecutive days (1,095 sheets) to verify area conservation and solvability.
-- **Authoritative server scoring and privacy-safe Cut Cloud (`src/server/`)**: When a player finishes Sheet 03, the client sends the three cut line endpoints to `/api/submit`, and the Hono server recomputes every area and score from scratch using the shared geometry module. Each cut is quantized into a compact `(angleBucket, offsetBucket)` pair and incremented in a Devvit Redis hash (`hIncrBy`), keeping storage small and anonymous while rendering real-time community heatmaps.
-- **Zero-asset 2D craft and procedural audio (`src/client/engine/`)**: The cutting mat is cached on an offscreen canvas at device pixel ratio for steady 60fps rendering. Paper-slice sounds, wax cracks, and accuracy chimes are synthesized live with the Web Audio API, so the bundle loads fast with zero external network fetches.
+- **Geometry** (`src/shared/geometry.ts`): a polygon splitter that handles concave shapes, so a cut that passes through a notch gives separate pieces and the two areas still add up to the original sheet.
+- **Daily puzzles** (`src/shared/daily.ts`): sixteen shape families are chosen with a seed made from the UTC date. The server and the client generate identical sheets. A test runs 365 days in a row and checks that each of the three sheets can be cut at 99.4% or better without touching the seal. A second test does the same for the Master Cut.
+- **Scoring on the server** (`src/server/`): the client sends only the cut lines. The server recomputes every area and score with the same shared code, so the numbers on the leaderboard can't be faked from the browser.
+- **Cut Cloud**: each cut is rounded into an (angle, offset) bucket and counted in a Redis hash. Only counts are stored, not who cut where.
+- **Audio and drawing**: the cutting mat is drawn once on a hidden canvas and reused. Slice and wax-crack sounds are made with the Web Audio API, so the app loads no outside files and makes no outside network requests.
 
-### Challenges we ran into
+### Challenges
 
-Placing the wax seal on Sheet 03 without creating unsolvable days turned out to be trickier than expected. My first version placed the seal near the polygon centroid, and the 365-day automated soak test caught several dates where a 45/55 target ratio made every valid cut graze the seal. Moving the placement logic to test candidate interior offsets against the optimal-cut solver fixed every failing seed while keeping the seal positioned to block obvious lazy cuts.
+Placing the wax seal without creating a day nobody can solve was the hardest part. My first version put the seal near the center, and the 365-day test found dates where every good cut touched it. I changed the placement to test candidate positions against the best-cut solver. The test now passes for every day.
 
-Another subtle detail was keeping both the inline 512px feed preview (`splash.html`) and the expanded game canvas (`game.html`) completely free of scrollbars on small mobile viewports. Using `100dvh`, `touch-action: none` on the canvas, and a `ResizeObserver` that sizes the cutting mat strictly to `min(width, height)` solved touch-drag conflicts across phone and desktop layouts.
+The second challenge was layout. The feed preview and the expanded game both had to fit a phone without scrolling or a drag turning into a page scroll. Sizing the canvas to the smaller side of its container and turning off touch panning on it fixed this.
 
-### Accomplishments that we're proud of
+### What I'm proud of
 
-- Every single one of 365 consecutive daily seeds passes automated solvability, wax-seal clearance, and area-conservation tests.
-- The entire experience runs self-contained inside Reddit with zero external APIs, zero external links, and full guest-mode playability.
-- The Subreddit Cut Cloud turns a solo 60-second skill check into a shared community moment that naturally pulls players into the comment section.
+- All 365 daily seeds pass the solvability, seal and area checks.
+- The whole game runs inside Reddit with no external requests.
+- It plays the same with a thumb or a mouse, and a first-time player needs no instructions.
 
-### What we learned
+### What I learned
 
-Designing specifically for Reddit posts changes how you pace a game. Inline feed cards need to communicate the whole premise in two seconds with live visuals rather than paragraphs of instructions, and post-game actions work best when they respect explicit user consent and fit naturally into Reddit threads, comments, and flairs.
+A game in a Reddit feed has about two seconds to explain itself. The post preview has to show the challenge, not describe it. Actions that write to the community, like a comment or a flair, work best when the player presses a button for them.
 
-### What's next for CUTLINE
+### What's next
 
-After the hackathon concludes and the app goes through Reddit App Review, I plan to add weekly themed cardstock packs voted on by subreddit moderators, community-submitted custom silhouettes, and an opt-in daily reminder notification when a new issue drops at midnight UTC.
+Cutline needs real players to shine, because the Cut Cloud and leaderboard get better as more people cut. After the contest I want to run it in a few communities and see which ideas players respond to: weekend sheets, moderator-picked shapes, and more badges.
 
 ---
 
-## Pre-submit Devpost checklist for `@saintzak`
+## Pre-submit checklist
 
-- [ ] **App Listing URL**: `https://developers.reddit.com/apps/cutline-dailyyyy` (after `npx devvit upload` — keep **PRIVATE**, do **NOT** click Publish / App Review!)
-- [ ] **Demo Post URL**: Public test subreddit (`< 200` members) + direct link to the live CUTLINE post (keep public until Dec 16, 2026!)
-- [ ] **Public GitHub Repo URL** *(optional, recommended)*: `https://github.com/saintzak/cutline-daily`
-- [ ] **Demo Video URL** *(strictly < 60s on YouTube/Vimeo)*: Recorded directly inside the live Reddit Demo Post
-- [ ] **Developer Satisfaction Survey** (*for the $200 Feedback Award!*): Submit actionable Devvit SDK/docs feedback at `https://forms.gle/dW45UgK6SctevE756` before Dec 8, 2026 @ 6:00 PM PST!
+- [ ] App listing URL (private app, not published)
+- [ ] Demo post URL in a public subreddit under 200 members
+- [ ] Public GitHub repo URL
+- [ ] Video link (under 60 seconds)
+- [ ] Developer survey submitted before Dec 8, 2026 at 6:00 PM PST: https://forms.gle/dW45UgK6SctevE756

@@ -19,6 +19,10 @@ Anyone who scrolls Reddit and wants a one-minute game with one input: drag a lin
 
 Taps that miss the paper are ignored, so a stray touch never costs you a cut.
 
+**Lone Blade.** A cut that scores 95% or better and that a quarter of the subreddit or fewer chose earns a Lone Blade badge.
+
+**Practice and Master Cut.** After your ranked run you can replay the day unranked. A 95% daily average unlocks the Master Cut, one harder bonus sheet that is never ranked.
+
 ## What happens on Reddit
 
 - A new post goes up every day at 00:00 UTC, and every sheet is the same for everyone that day.
