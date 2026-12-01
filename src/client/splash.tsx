@@ -63,6 +63,7 @@ export function SplashApp() {
   const existingRun = initData?.existingRun ?? null;
   const playersToday = initData?.subredditStats.playersToday ?? 0;
   const streak = initData?.profile.currentStreak ?? 0;
+  const topScore = initData?.leaderboard[0]?.averageAccuracy ?? null;
   const streakLine = initData
     ? buildStreakLine(streak, Boolean(existingRun), initData.profile.isLoggedIn)
     : null;
@@ -95,8 +96,16 @@ export function SplashApp() {
               CUTLINE
             </h1>
 
-            <p className="mt-2.5 text-xs sm:text-sm leading-relaxed text-[#C4D2C8]">
-              One straight cut per sheet. Hit the split, then see where everyone else cut.
+            <p className="mt-2.5 text-base sm:text-lg font-bold leading-snug text-[#F3EFE4]">
+              Can you cut it exactly{' '}
+              <span className="text-[#E8B84B] font-mono-tabular">
+                {Math.round(puzzle.cuts[0].targetSmallRatio * 100)}/
+                {100 - Math.round(puzzle.cuts[0].targetSmallRatio * 100)}
+              </span>
+              ?
+            </p>
+            <p className="mt-1.5 text-xs sm:text-sm leading-relaxed text-[#C4D2C8]">
+              One straight line per sheet, three sheets. Then see where everyone else cut.
             </p>
           </div>
 
@@ -108,8 +117,13 @@ export function SplashApp() {
                   Today&apos;s Field
                 </div>
                 <div className="text-sm font-bold font-mono-tabular text-[#F3EFE4] mt-0.5">
-                  {playersToday > 0 ? `${playersToday} Cutters` : 'Fresh Sheet'}
+                  {playersToday > 0 ? `${playersToday} ${playersToday === 1 ? 'Cutter' : 'Cutters'}` : 'Be the first'}
                 </div>
+                {topScore !== null && (
+                  <div className="text-[10px] font-mono-tabular text-[#8FA296] mt-0.5">
+                    Best today {topScore.toFixed(1)}%
+                  </div>
+                )}
               </div>
               <div className="rounded bg-[#14201A] border border-[rgba(222,242,228,0.12)] px-2.5 py-2">
                 <div className="text-[10px] font-mono-tabular uppercase tracking-wider text-[#8FA296]">

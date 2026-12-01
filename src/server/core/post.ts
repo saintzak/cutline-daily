@@ -13,7 +13,7 @@ export async function createDailyCutlinePost(dayKey: string = getUtcDayKey()) {
 
   const post = await reddit.submitCustomPost({
     subredditName,
-    title: `CUTLINE #${issueStr} — Daily Precision Paper Cut (${dateLabel})`,
+    title: `CUTLINE #${issueStr} — Can you cut it exactly in half? (${dateLabel})`,
     postData: {
       dayKey,
       issueNumber,

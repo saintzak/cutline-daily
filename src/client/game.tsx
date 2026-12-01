@@ -1,13 +1,14 @@
 import './index.css';
 
-import { StrictMode, useCallback, useEffect, useRef, useState } from 'react';
+import { StrictMode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { showToast } from '@devvit/web/client';
-import { generateDailyPuzzle, getUtcDayKey } from '../shared/daily';
-import { evaluateCut } from '../shared/geometry';
+import { generateDailyPuzzle, generateMasterCut, getUtcDayKey } from '../shared/daily';
+import { evaluateCut, rankTitleFromAverage } from '../shared/geometry';
 import { buildDebateLine, isLoneBlade, loneBladeIndices } from '../shared/insights';
 import { buildSpoilerFreeComment } from '../shared/shareCard';
 import type {
+  CutChallenge,
   CutEvaluation,
   CutLine,
   DailyRunSummary,
@@ -30,14 +31,53 @@ import {
   submitDailyRun,
 } from './lib/apiClient';
 
+/** Daily average needed to unlock the optional Master Cut bonus sheet. */
+const MASTER_CUT_UNLOCK = 95;
+
 function buildCutNudge(ev: CutEvaluation, targetSmallRatio: number): string | null {
   if (ev.sealTorn) return 'Wax seal cracked. Angle the blade around it next time.';
-  if (ev.finalAccuracy >= 96) return null;
   const targetSmall = Math.round(Math.min(targetSmallRatio, 1 - targetSmallRatio) * 1000) / 10;
   const delta = ev.smallPercent - targetSmall;
+  if (ev.finalAccuracy >= 96) {
+    if (Math.abs(delta) < 0.1) return null;
+    return `So close: ${ev.smallPercent.toFixed(1)}% against ${targetSmall.toFixed(1)}%. A hair to the ${delta < 0 ? 'larger' : 'smaller'} side.`;
+  }
   if (Math.abs(delta) < 0.5) return null;
   const side = delta < 0 ? 'larger' : 'smaller';
   return `Small piece ${ev.smallPercent.toFixed(1)}%, aim for ${targetSmall.toFixed(1)}%. Slide the line toward the ${side} piece.`;
+}
+
+/** Builds a run summary on the client for unranked practice, so nothing is sent to the server. */
+function buildPracticeRun(
+  dayKey: string,
+  issueNumber: number,
+  lines: [CutLine, CutLine, CutLine],
+  evals: [CutEvaluation, CutEvaluation, CutEvaluation],
+  durationMs: number
+): DailyRunSummary {
+  const records = evals.map((ev, idx) => ({
+    cutIndex: idx as 0 | 1 | 2,
+    line: lines[idx]!,
+    smallPercent: ev.smallPercent,
+    largePercent: ev.largePercent,
+    finalAccuracy: ev.finalAccuracy,
+    sealTorn: ev.sealTorn,
+    grade: ev.grade,
+    tribe: ev.tribe,
+    bucketKey: ev.bucketKey,
+  })) as DailyRunSummary['cuts'];
+  const avg =
+    Math.round(((evals[0].finalAccuracy + evals[1].finalAccuracy + evals[2].finalAccuracy) / 3) * 10) /
+    10;
+  return {
+    dayKey,
+    issueNumber,
+    averageAccuracy: avg,
+    rankTitle: rankTitleFromAverage(avg),
+    durationMs,
+    cuts: records,
+    completedAt: new Date().toISOString(),
+  };
 }
 
 export function GameApp() {
@@ -60,6 +100,11 @@ export function GameApp() {
   const [showOptimal, setShowOptimal] = useState(true);
   const [muted, setMuted] = useState(false);
   const [hasEverCut, setHasEverCut] = useState(false);
+  // Unranked replay of the day's sheets, and the optional Master Cut bonus sheet
+  const [practiceMode, setPracticeMode] = useState(false);
+  const [playingBonus, setPlayingBonus] = useState(false);
+  const [bonusLine, setBonusLine] = useState<CutLine | null>(null);
+  const [bonusEval, setBonusEval] = useState<CutEvaluation | null>(null);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
 
   const [shareStatus, setShareStatus] = useState<string | null>(null);
@@ -78,6 +123,10 @@ export function GameApp() {
 
   const applyInitPayload = useCallback((data: InitResponse) => {
     setInitData(data);
+    setPracticeMode(false);
+    setPlayingBonus(false);
+    setBonusLine(null);
+    setBonusEval(null);
     if (data.existingRun) {
       const restoredLines: [CutLine, CutLine, CutLine] = [
         data.existingRun.cuts[0].line,
@@ -152,15 +201,22 @@ export function GameApp() {
   const todayKey = getUtcDayKey();
   const puzzle = initData?.puzzle ?? generateDailyPuzzle(todayKey);
   const isToday = puzzle.dayKey === todayKey;
-  const activeChallenge = puzzle.cuts[activeCutIndex];
-  const currentEval = cutEvals[activeCutIndex];
-  const currentLine = cutLines[activeCutIndex];
-  const currentCloud = initData?.cutClouds[activeCutIndex] ?? null;
+  const masterCut: CutChallenge = useMemo(() => generateMasterCut(puzzle.dayKey), [puzzle.dayKey]);
+  const activeChallenge = playingBonus ? masterCut : puzzle.cuts[activeCutIndex];
+  const currentEval = playingBonus ? bonusEval : cutEvals[activeCutIndex];
+  const currentLine = playingBonus ? bonusLine : cutLines[activeCutIndex];
+  const currentCloud = playingBonus ? null : (initData?.cutClouds[activeCutIndex] ?? null);
 
   const handleCommitCut = useCallback(
     (line: CutLine, evaluation: CutEvaluation) => {
       setHasEverCut(true);
       setToastMsg(null);
+
+      if (playingBonus) {
+        setBonusLine(line);
+        setBonusEval(evaluation);
+        return;
+      }
 
       const nextLines: [CutLine | null, CutLine | null, CutLine | null] = [...cutLines] as [
         CutLine | null,
@@ -179,6 +235,20 @@ export function GameApp() {
       // If all 3 cuts are now finished, submit immediately to the server in background
       if (nextLines[0] && nextLines[1] && nextLines[2]) {
         const durationMs = Math.max(1500, Date.now() - runStartMsRef.current);
+        if (practiceMode) {
+          // Unranked replay: score it locally, never touch the server or the leaderboard
+          setCompletedRun(
+            buildPracticeRun(
+              puzzle.dayKey,
+              puzzle.issueNumber,
+              [nextLines[0], nextLines[1], nextLines[2]],
+              [nextEvals[0]!, nextEvals[1]!, nextEvals[2]!],
+              durationMs
+            )
+          );
+          studioAudio.playCompleteFanfare();
+          return;
+        }
         void submitDailyRun({
           dayKey: puzzle.dayKey,
           durationMs,
@@ -202,10 +272,15 @@ export function GameApp() {
         });
       }
     },
-    [activeCutIndex, cutEvals, cutLines, isToday, puzzle.dayKey]
+    [activeCutIndex, cutEvals, cutLines, isToday, playingBonus, practiceMode, puzzle.dayKey, puzzle.issueNumber]
   );
 
   const handleNextStep = () => {
+    if (playingBonus) {
+      setPlayingBonus(false);
+      setModalTab('summary');
+      return;
+    }
     if (activeCutIndex < 2) {
       studioAudio.playSheetSlide();
       setActiveCutIndex((prev) => (prev + 1) as 0 | 1 | 2);
@@ -276,13 +351,23 @@ export function GameApp() {
     setCompletedRun(null);
     setActiveCutIndex(0);
     setModalTab(null);
+    setPracticeMode(true);
+    setPlayingBonus(false);
     runStartMsRef.current = Date.now();
+  };
+
+  const handleStartMasterCut = () => {
+    studioAudio.playSheetSlide();
+    setBonusLine(null);
+    setBonusEval(null);
+    setPlayingBonus(true);
+    setModalTab(null);
   };
 
   const cutNudge = currentEval ? buildCutNudge(currentEval, activeChallenge.targetSmallRatio) : null;
 
   // The viewer's own cut is already inside the Cut Cloud once the ranked run is saved.
-  const ownCutCounted = Boolean(initData?.existingRun);
+  const ownCutCounted = Boolean(initData?.existingRun) && !practiceMode;
   const subName = initData?.subredditStats.subredditName ?? 'sub';
   const currentLoneBlade = currentEval
     ? isLoneBlade(currentEval, currentCloud, ownCutCounted)
@@ -290,6 +375,7 @@ export function GameApp() {
   const loneBlades =
     completedRun && initData ? loneBladeIndices(completedRun, initData.cutClouds, ownCutCounted) : [];
 
+  const rankedView = isToday && !practiceMode;
   const issueStr = String(puzzle.issueNumber).padStart(3, '0');
   const targetSmall = Math.round(activeChallenge.targetSmallRatio * 100);
   const targetLarge = 100 - targetSmall;
@@ -305,12 +391,12 @@ export function GameApp() {
           </span>
           <span
             className={`font-mono-tabular text-[11px] px-1.5 py-0.5 rounded border shrink-0 ${
-              isToday
+              rankedView
                 ? 'hidden sm:inline-block bg-[#203329] border-[rgba(222,242,228,0.18)] text-[#C6D6CB]'
                 : 'bg-[#382C16] border-[rgba(232,184,75,0.4)] text-[#F2D185]'
             }`}
           >
-            {isToday ? `#${issueStr}` : `PRAC #${issueStr}`}
+            {rankedView ? `#${issueStr}` : `PRAC #${issueStr}`}
           </span>
         </div>
 
@@ -318,14 +404,18 @@ export function GameApp() {
         <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
           {([0, 1, 2] as const).map((idx) => {
             const ev = cutEvals[idx];
-            const isCurrent = activeCutIndex === idx;
+            const isCurrent = !playingBonus && activeCutIndex === idx;
             const clickable = Boolean(ev || completedRun);
             return (
               <button
                 key={idx}
                 type="button"
                 disabled={!clickable}
-                onClick={() => clickable && setActiveCutIndex(idx)}
+                onClick={() => {
+                  if (!clickable) return;
+                  setPlayingBonus(false);
+                  setActiveCutIndex(idx);
+                }}
                 className={`h-7 px-1.5 sm:px-2 rounded text-[11px] font-mono-tabular font-semibold border transition-colors ${
                   isCurrent
                     ? 'bg-[#F3EFE4] text-[#14201A] border-[#F3EFE4]'
@@ -338,6 +428,11 @@ export function GameApp() {
               </button>
             );
           })}
+          {playingBonus && (
+            <span className="h-7 px-2 rounded text-[11px] font-mono-tabular font-semibold border inline-flex items-center bg-[#F6D77E] text-[#14201A] border-[#F6D77E]">
+              {bonusEval ? `${bonusEval.finalAccuracy.toFixed(0)}%` : 'M'}
+            </span>
+          )}
         </div>
 
         {/* Utility Icons: Leaderboard, Archive, Audio */}
@@ -375,7 +470,9 @@ export function GameApp() {
           <div className="max-w-2xl mx-auto flex items-center justify-between gap-2">
             <div className="min-w-0">
               <div className="text-[11px] font-mono-tabular uppercase tracking-wider text-[#9FB2A6]">
-                Sheet 0{activeCutIndex + 1} of 03 · {activeChallenge.shapeName}
+                {playingBonus
+                  ? `Master Cut · unranked bonus · ${activeChallenge.shapeName}`
+                  : `Sheet 0${activeCutIndex + 1} of 03 · ${activeChallenge.shapeName}`}
               </div>
               <div className="text-sm sm:text-base font-bold text-[#F3EFE4] flex items-center gap-2 flex-wrap">
                 <span>
@@ -428,7 +525,9 @@ export function GameApp() {
                 </div>
               )}
               <div className="text-[11px] font-mono-tabular text-[#E8C97E] truncate mt-0.5">
-                {buildDebateLine(currentEval.tribe, currentCloud, subName, ownCutCounted)}
+                {playingBonus
+                  ? 'Bonus sheet: not ranked, no streak change. Retry it from the scorecard.'
+                  : buildDebateLine(currentEval.tribe, currentCloud, subName, ownCutCounted)}
               </div>
             </div>
 
@@ -437,7 +536,11 @@ export function GameApp() {
               onClick={handleNextStep}
               className="studio-btn-primary px-3.5 py-2 text-xs sm:text-sm shrink-0 whitespace-nowrap"
             >
-              {activeCutIndex < 2 ? `Next Sheet (0${activeCutIndex + 2}/03)` : 'View Studio Card'}
+              {playingBonus
+                ? 'Back to Scorecard'
+                : activeCutIndex < 2
+                  ? `Next Sheet (0${activeCutIndex + 2}/03)`
+                  : 'View Studio Card'}
             </button>
           </div>
         )}
@@ -512,7 +615,10 @@ export function GameApp() {
           onClose={() => setModalTab(null)}
           canCloseToBoard={true}
           puzzle={puzzle}
-          isToday={isToday}
+          isToday={rankedView}
+          practice={practiceMode}
+          masterUnlocked={Boolean(completedRun && completedRun.averageAccuracy >= MASTER_CUT_UNLOCK)}
+          onStartMasterCut={handleStartMasterCut}
           run={completedRun}
           loneBlades={loneBlades}
           profile={initData.profile}

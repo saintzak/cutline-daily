@@ -81,7 +81,8 @@ function buildDebateFooter(
   ownCounted: boolean,
   subredditName: string
 ): string[] {
-  if (!clouds) return ['Same three sheets for everyone today. Can you beat it?'];
+  const beat = `Same three sheets for everyone today. Can you beat ${run.averageAccuracy.toFixed(1)}%?`;
+  if (!clouds) return [beat];
 
   const blades = loneBladeIndices(run, clouds, ownCounted);
   let best: { idx: number; percent: number } | null = null;
@@ -91,19 +92,19 @@ function buildDebateFooter(
     if (!best || share.percent < best.percent) best = { idx, percent: share.percent };
   });
   const pick = best as { idx: number; percent: number } | null;
-  if (!pick) return ['Same three sheets for everyone today. Can you beat it?'];
+  if (!pick) return [beat];
 
   const cut = run.cuts[pick.idx]!;
   const where = `Cut ${pick.idx + 1}`;
   if (blades.includes(pick.idx)) {
     return [
       `🗡️ **Lone Blade** on ${where}: only ${pick.percent}% of r/${subredditName} cut ${tribeAdjective(cut.tribe)}.`,
-      `Which way did you cut Sheet ${pick.idx + 1}?`,
+      `Which way did you cut Sheet ${pick.idx + 1}? ${beat}`,
     ];
   }
   return [
     `${where}: ${pick.percent}% of r/${subredditName} cut ${tribeAdjective(cut.tribe)} like this.`,
-    `Which way did you cut Sheet ${pick.idx + 1}?`,
+    `Which way did you cut Sheet ${pick.idx + 1}? ${beat}`,
   ];
 }
 

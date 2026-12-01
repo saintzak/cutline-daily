@@ -20,6 +20,11 @@ interface SummaryModalProps {
   run: DailyRunSummary | null;
   /** Sheet indices (0..2) where the viewer earned a Lone Blade. */
   loneBlades: number[];
+  /** True while replaying today's sheets unranked. */
+  practice: boolean;
+  /** Daily average cleared the Master Cut unlock. */
+  masterUnlocked: boolean;
+  onStartMasterCut: () => void;
   profile: PlayerProfile;
   subredditStats: SubredditDailyStats;
   leaderboard: LeaderboardEntry[];
@@ -85,6 +90,9 @@ export function SummaryModal({
   isToday,
   run,
   loneBlades,
+  practice,
+  masterUnlocked,
+  onStartMasterCut,
   profile,
   subredditStats,
   leaderboard,
@@ -178,7 +186,7 @@ export function SummaryModal({
                   <div className="flex items-start justify-between gap-3 pb-3 border-b border-[rgba(222,242,228,0.12)]">
                     <div>
                       <div className="text-[11px] font-mono-tabular uppercase tracking-[0.14em] text-[#B8C6BC]">
-                        CUTLINE #{issueStr} · {isToday ? 'DAILY RANKED' : 'ARCHIVE PRACTICE'}
+                        CUTLINE #{issueStr} · {isToday ? 'DAILY RANKED' : practice ? 'PRACTICE · UNRANKED' : 'ARCHIVE PRACTICE'}
                       </div>
                       <div className="mt-1 flex items-baseline gap-2.5">
                         <span className="text-3xl sm:text-4xl font-bold font-mono-tabular tracking-tight text-[#F3EFE4]">
@@ -203,36 +211,38 @@ export function SummaryModal({
                   </div>
 
                   {/* Quick Subreddit & Streak Stats Grid */}
-                  <div className="grid grid-cols-3 gap-2">
-                    <div className="rounded-md bg-[#16231C] border border-[rgba(222,242,228,0.12)] p-2 text-center">
-                      <div className="text-[10px] font-mono-tabular uppercase tracking-wider text-[#B8C6BC]">
-                        Sub Rank
+                  {!practice && (
+                    <div className="grid grid-cols-3 gap-2">
+                      <div className="rounded-md bg-[#16231C] border border-[rgba(222,242,228,0.12)] p-2 text-center">
+                        <div className="text-[10px] font-mono-tabular uppercase tracking-wider text-[#B8C6BC]">
+                          Sub Rank
+                        </div>
+                        <div className="text-sm font-bold font-mono-tabular text-[#F3EFE4] mt-0.5">
+                          {subredditStats.userRankToday
+                            ? `#${subredditStats.userRankToday} / ${subredditStats.playersToday}`
+                            : `${subredditStats.playersToday} played`}
+                        </div>
                       </div>
-                      <div className="text-sm font-bold font-mono-tabular text-[#F3EFE4] mt-0.5">
-                        {subredditStats.userRankToday
-                          ? `#${subredditStats.userRankToday} / ${subredditStats.playersToday}`
-                          : `${subredditStats.playersToday} played`}
+                      <div className="rounded-md bg-[#16231C] border border-[rgba(222,242,228,0.12)] p-2 text-center">
+                        <div className="text-[10px] font-mono-tabular uppercase tracking-wider text-[#B8C6BC]">
+                          Streak
+                        </div>
+                        <div className="text-sm font-bold font-mono-tabular text-[#E8B84B] mt-0.5">
+                          {profile.currentStreak}d (Best {profile.bestStreak}d)
+                        </div>
+                      </div>
+                      <div className="rounded-md bg-[#16231C] border border-[rgba(222,242,228,0.12)] p-2 text-center">
+                        <div className="text-[10px] font-mono-tabular uppercase tracking-wider text-[#B8C6BC]">
+                          Sub Avg
+                        </div>
+                        <div className="text-sm font-bold font-mono-tabular text-[#F3EFE4] mt-0.5">
+                          {subredditStats.averageScoreToday !== null
+                            ? `${subredditStats.averageScoreToday.toFixed(1)}%`
+                            : '--'}
+                        </div>
                       </div>
                     </div>
-                    <div className="rounded-md bg-[#16231C] border border-[rgba(222,242,228,0.12)] p-2 text-center">
-                      <div className="text-[10px] font-mono-tabular uppercase tracking-wider text-[#B8C6BC]">
-                        Streak
-                      </div>
-                      <div className="text-sm font-bold font-mono-tabular text-[#E8B84B] mt-0.5">
-                        {profile.currentStreak}d (Best {profile.bestStreak}d)
-                      </div>
-                    </div>
-                    <div className="rounded-md bg-[#16231C] border border-[rgba(222,242,228,0.12)] p-2 text-center">
-                      <div className="text-[10px] font-mono-tabular uppercase tracking-wider text-[#B8C6BC]">
-                        Sub Avg
-                      </div>
-                      <div className="text-sm font-bold font-mono-tabular text-[#F3EFE4] mt-0.5">
-                        {subredditStats.averageScoreToday !== null
-                          ? `${subredditStats.averageScoreToday.toFixed(1)}%`
-                          : '--'}
-                      </div>
-                    </div>
-                  </div>
+                  )}
 
                   {isToday && (
                     <div className="rounded-md bg-[#16231C] border border-[rgba(222,242,228,0.12)] px-3 py-2 text-[11px] font-mono-tabular text-[#C6D6CB]">
@@ -293,6 +303,26 @@ export function SummaryModal({
                     })}
                   </div>
 
+                  {/* Master Cut bonus: unlocked by a 95%+ average, never ranked */}
+                  {masterUnlocked ? (
+                    <button
+                      type="button"
+                      onClick={onStartMasterCut}
+                      className="w-full rounded-md border border-[rgba(246,215,126,0.5)] bg-[#3A2F12] px-3 py-2.5 text-left cursor-pointer hover:bg-[#46391A]"
+                    >
+                      <div className="text-xs font-bold uppercase tracking-wider text-[#F6D77E]">
+                        Master Cut unlocked
+                      </div>
+                      <div className="text-[11px] font-mono-tabular text-[#E7D9A8]">
+                        One extra, harder sheet. Unranked. Tap to try it.
+                      </div>
+                    </button>
+                  ) : (
+                    <div className="rounded-md border border-[rgba(222,242,228,0.12)] bg-[#16231C] px-3 py-2 text-[11px] font-mono-tabular text-[#B8C6BC]">
+                      Master Cut (bonus sheet) unlocks at a 95% average. Yours: {run.averageAccuracy.toFixed(1)}%.
+                    </div>
+                  )}
+
                   {/* Guest sign-in reminder (non-blocking) */}
                   {!profile.isLoggedIn && (
                     <div className="rounded-md bg-[#2A3321] border border-[rgba(232,184,75,0.35)] px-3 py-2 text-xs text-[#F3DFAD]">
@@ -349,15 +379,13 @@ export function SummaryModal({
                         <span>{copied ? 'Copied Scorecard!' : 'Copy Spoiler-Free Card'}</span>
                       </button>
 
-                      {!isToday && (
-                        <button
-                          type="button"
-                          onClick={onReplayPractice}
-                          className="studio-btn-primary px-3.5 py-2 text-xs"
-                        >
-                          Retry Sheet
-                        </button>
-                      )}
+                      <button
+                        type="button"
+                        onClick={onReplayPractice}
+                        className="studio-btn-primary px-3.5 py-2 text-xs whitespace-nowrap"
+                      >
+                        {isToday ? 'Practice Again' : 'Retry Sheets'}
+                      </button>
                     </div>
 
                     {(shareStatus || flairStatus) && (

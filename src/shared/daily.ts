@@ -498,6 +498,55 @@ export function formatDateLabel(dayKey: string): string {
   return `${monthStr} ${String(d ?? 1).padStart(2, '0')}, ${y ?? 2026}`;
 }
 
+interface CutSpec {
+  index: 0 | 1 | 2;
+  blueprint: ShapeBlueprint;
+  targetSmallRatio: number;
+  stock: PaperStock;
+  hasSeal: boolean;
+  title: string;
+}
+
+function buildCutChallenge(spec: CutSpec, rng: () => number): CutChallenge {
+  const rawPoly = spec.blueprint.build(rng);
+  // Avoid axis-aligned symmetry bias by rotating to interesting craft angles
+  const rotationRad = (rRange(rng, 10, 350) * Math.PI) / 180;
+  const polygon = transformPolygonToBoard(rawPoly, rotationRad, 305);
+  const area = polygonArea(polygon);
+  const centroid = polygonCentroid(polygon);
+
+  let seal: WaxSeal | null = null;
+  let optimalCut: CutLine;
+  if (spec.hasSeal) {
+    const placed = placeWaxSeal(polygon, centroid, area, spec.targetSmallRatio, rng);
+    seal = placed.seal;
+    optimalCut = placed.optimalCut;
+  } else {
+    optimalCut = findOptimalCut(polygon, centroid, area, spec.targetSmallRatio, null);
+  }
+
+  const smallPct = Math.round(spec.targetSmallRatio * 100);
+  const largePct = 100 - smallPct;
+  const subtitle = spec.hasSeal
+    ? `Split ${smallPct} / ${largePct} · Avoid the Wax Seal`
+    : `Split ${smallPct} / ${largePct}`;
+
+  return {
+    index: spec.index,
+    shapeId: spec.blueprint.id,
+    shapeName: spec.blueprint.name,
+    title: spec.title,
+    subtitle,
+    targetSmallRatio: spec.targetSmallRatio,
+    stock: spec.stock,
+    polygon,
+    centroid,
+    area,
+    seal,
+    optimalCut,
+  };
+}
+
 /**
  * Generates the exact deterministic 3-cut DailyPuzzle for any UTC YYYY-MM-DD key.
  * Guaranteed identical on server and client across all Reddit players worldwide.
@@ -560,45 +609,11 @@ export function generateDailyPuzzle(dayKey: string): DailyPuzzle {
     },
   ];
 
-  const cuts = specs.map((spec) => {
-    const rawPoly = spec.blueprint.build(rng);
-    // Avoid axis-aligned symmetry bias by rotating to interesting craft angles
-    const rotationRad = (rRange(rng, 10, 350) * Math.PI) / 180;
-    const polygon = transformPolygonToBoard(rawPoly, rotationRad, 305);
-    const area = polygonArea(polygon);
-    const centroid = polygonCentroid(polygon);
-
-    let seal: WaxSeal | null = null;
-    let optimalCut: CutLine;
-    if (spec.hasSeal) {
-      const placed = placeWaxSeal(polygon, centroid, area, spec.targetSmallRatio, rng);
-      seal = placed.seal;
-      optimalCut = placed.optimalCut;
-    } else {
-      optimalCut = findOptimalCut(polygon, centroid, area, spec.targetSmallRatio, null);
-    }
-
-    const smallPct = Math.round(spec.targetSmallRatio * 100);
-    const largePct = 100 - smallPct;
-    const subtitle = spec.hasSeal
-      ? `Split ${smallPct} / ${largePct} · Avoid the Wax Seal`
-      : `Split ${smallPct} / ${largePct}`;
-
-    return {
-      index: spec.index,
-      shapeId: spec.blueprint.id,
-      shapeName: spec.blueprint.name,
-      title: spec.title,
-      subtitle,
-      targetSmallRatio: spec.targetSmallRatio,
-      stock: spec.stock,
-      polygon,
-      centroid,
-      area,
-      seal,
-      optimalCut,
-    };
-  }) as [CutChallenge, CutChallenge, CutChallenge];
+  const cuts = specs.map((spec) => buildCutChallenge(spec, rng)) as [
+    CutChallenge,
+    CutChallenge,
+    CutChallenge,
+  ];
 
   return {
     dayKey,
@@ -606,6 +621,37 @@ export function generateDailyPuzzle(dayKey: string): DailyPuzzle {
     dateLabel: formatDateLabel(dayKey),
     cuts,
   };
+}
+
+/**
+ * Optional unranked bonus sheet, unlocked by a 95%+ daily average.
+ * Harder than the daily three: a small target ratio plus a wax seal, on a shape that is
+ * not used by that day's three sheets. Deterministic per UTC day, never sent to the server.
+ */
+export function generateMasterCut(dayKey: string): CutChallenge {
+  const rng = createRng(hashString(`cutline-master-v1:${dayKey}`));
+  const used = new Set(generateDailyPuzzle(dayKey).cuts.map((c) => c.shapeId));
+  const pool = SHAPE_BLUEPRINTS.filter((b) => !used.has(b.id));
+
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    const tmp = pool[i]!;
+    pool[i] = pool[j]!;
+    pool[j] = tmp;
+  }
+
+  const ratios = [0.2, 0.25, 0.3, 0.33] as const;
+  return buildCutChallenge(
+    {
+      index: 2,
+      blueprint: pool[0] ?? SHAPE_BLUEPRINTS[0]!,
+      targetSmallRatio: ratios[Math.floor(rng() * ratios.length)]!,
+      stock: 'ivory',
+      hasSeal: true,
+      title: 'Master Cut — The Final Proof',
+    },
+    rng
+  );
 }
 
 export function getRecentArchiveDays(todayKey: string, count = 7) {
