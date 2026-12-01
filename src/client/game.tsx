@@ -5,9 +5,9 @@ import { createRoot } from 'react-dom/client';
 import { showToast } from '@devvit/web/client';
 import { generateDailyPuzzle, getUtcDayKey } from '../shared/daily';
 import { evaluateCut } from '../shared/geometry';
+import { buildDebateLine, isLoneBlade, loneBladeIndices } from '../shared/insights';
 import { buildSpoilerFreeComment } from '../shared/shareCard';
 import type {
-  CutCloudSummary,
   CutEvaluation,
   CutLine,
   DailyRunSummary,
@@ -29,26 +29,6 @@ import {
   shareResultComment,
   submitDailyRun,
 } from './lib/apiClient';
-
-function formatTribeInsight(
-  tribe: 'horizontal' | 'vertical' | 'diagonal',
-  cloud: CutCloudSummary | null,
-  subredditName: string
-): string {
-  if (!cloud || cloud.totalCuts < 2) {
-    return `Pioneer cut in r/${subredditName} — share to grow the Cut Cloud`;
-  }
-  const tribeCount = cloud.tribes[tribe] + 1;
-  const total = cloud.totalCuts + 1;
-  const pct = Math.max(1, Math.min(100, Math.round((tribeCount / total) * 100)));
-  const label =
-    tribe === 'horizontal'
-      ? 'Horizontal gang'
-      : tribe === 'vertical'
-        ? 'Vertical gang'
-        : 'Diagonal gang';
-  return `${label} (${pct}% of r/${subredditName})`;
-}
 
 function buildCutNudge(ev: CutEvaluation, targetSmallRatio: number): string | null {
   if (ev.sealTorn) return 'Wax seal cracked. Angle the blade around it next time.';
@@ -119,7 +99,9 @@ export function GameApp() {
           data.puzzle,
           data.existingRun,
           Math.max(1, data.profile.currentStreak),
-          data.subredditStats
+          data.subredditStats,
+          data.cutClouds,
+          true
         )
       );
       setModalTab('summary');
@@ -299,6 +281,15 @@ export function GameApp() {
 
   const cutNudge = currentEval ? buildCutNudge(currentEval, activeChallenge.targetSmallRatio) : null;
 
+  // The viewer's own cut is already inside the Cut Cloud once the ranked run is saved.
+  const ownCutCounted = Boolean(initData?.existingRun);
+  const subName = initData?.subredditStats.subredditName ?? 'sub';
+  const currentLoneBlade = currentEval
+    ? isLoneBlade(currentEval, currentCloud, ownCutCounted)
+    : false;
+  const loneBlades =
+    completedRun && initData ? loneBladeIndices(completedRun, initData.cutClouds, ownCutCounted) : [];
+
   const issueStr = String(puzzle.issueNumber).padStart(3, '0');
   const targetSmall = Math.round(activeChallenge.targetSmallRatio * 100);
   const targetLarge = 100 - targetSmall;
@@ -422,6 +413,11 @@ export function GameApp() {
                 <span className="text-[11px] font-mono-tabular uppercase font-bold px-1.5 py-0.5 rounded bg-[#233A2E] text-[#D8F5E3] border border-[rgba(222,242,228,0.2)]">
                   {currentEval.sealTorn ? 'SEAL TORN -15%' : currentEval.grade}
                 </span>
+                {currentLoneBlade && (
+                  <span className="text-[11px] font-mono-tabular uppercase font-bold px-1.5 py-0.5 rounded bg-[#3A2F12] text-[#F6D77E] border border-[rgba(246,215,126,0.45)]">
+                    Lone Blade
+                  </span>
+                )}
                 <span className="hidden sm:inline text-xs font-mono-tabular text-[#9FB2A6]">
                   ({currentEval.smallPercent.toFixed(1)}% / {currentEval.largePercent.toFixed(1)}%)
                 </span>
@@ -432,11 +428,7 @@ export function GameApp() {
                 </div>
               )}
               <div className="text-[11px] font-mono-tabular text-[#E8C97E] truncate mt-0.5">
-                {formatTribeInsight(
-                  currentEval.tribe,
-                  currentCloud,
-                  initData?.subredditStats.subredditName ?? 'sub'
-                )}
+                {buildDebateLine(currentEval.tribe, currentCloud, subName, ownCutCounted)}
               </div>
             </div>
 
@@ -522,6 +514,7 @@ export function GameApp() {
           puzzle={puzzle}
           isToday={isToday}
           run={completedRun}
+          loneBlades={loneBlades}
           profile={initData.profile}
           subredditStats={initData.subredditStats}
           leaderboard={initData.leaderboard}

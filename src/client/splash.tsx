@@ -4,6 +4,7 @@ import { StrictMode, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { requestExpandedMode } from '@devvit/web/client';
 import { generateDailyPuzzle, getUtcDayKey } from '../shared/daily';
+import { buildStreakLine, formatCountdown, msUntilNextSheet } from '../shared/insights';
 import type { InitResponse } from '../shared/types';
 import { BladeMarkIcon } from './components/Icons';
 import { CuttingMatCache, renderSplashPreview } from './engine/canvasRenderer';
@@ -62,6 +63,9 @@ export function SplashApp() {
   const existingRun = initData?.existingRun ?? null;
   const playersToday = initData?.subredditStats.playersToday ?? 0;
   const streak = initData?.profile.currentStreak ?? 0;
+  const streakLine = initData
+    ? buildStreakLine(streak, Boolean(existingRun), initData.profile.isLoggedIn)
+    : null;
 
   return (
     <div className="h-full w-full bg-[#14201A] text-[#F3EFE4] flex items-center justify-center p-3 sm:p-5 overflow-hidden">
@@ -120,6 +124,13 @@ export function SplashApp() {
                 </div>
               </div>
             </div>
+
+            {streakLine && (
+              <div className="text-[11px] font-mono-tabular text-[#E8C97E] leading-snug">
+                {streakLine}
+                {existingRun ? ` Next sheet in ${formatCountdown(msUntilNextSheet())}.` : ''}
+              </div>
+            )}
 
             {/* Single Focused Launch CTA invoking Devvit requestExpandedMode */}
             <button

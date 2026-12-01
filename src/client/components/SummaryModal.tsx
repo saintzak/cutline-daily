@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { PAPER_STYLES } from '../engine/canvasRenderer';
+import { buildStreakLine, formatCountdown, msUntilNextSheet } from '../../shared/insights';
 import type {
   DailyPuzzle,
   DailyRunSummary,
@@ -17,6 +18,8 @@ interface SummaryModalProps {
   puzzle: DailyPuzzle;
   isToday: boolean;
   run: DailyRunSummary | null;
+  /** Sheet indices (0..2) where the viewer earned a Lone Blade. */
+  loneBlades: number[];
   profile: PlayerProfile;
   subredditStats: SubredditDailyStats;
   leaderboard: LeaderboardEntry[];
@@ -81,6 +84,7 @@ export function SummaryModal({
   puzzle,
   isToday,
   run,
+  loneBlades,
   profile,
   subredditStats,
   leaderboard,
@@ -184,6 +188,11 @@ export function SummaryModal({
                           {run.rankTitle}
                         </span>
                       </div>
+                      {loneBlades.length > 0 && (
+                        <div className="mt-1.5 inline-block px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider rounded bg-[#3A2F12] text-[#F6D77E] border border-[rgba(246,215,126,0.45)]">
+                          Lone Blade ×{loneBlades.length}
+                        </div>
+                      )}
                     </div>
                     <div className="text-right font-mono-tabular">
                       <div className="text-[11px] text-[#B8C6BC]">TIME</div>
@@ -225,6 +234,16 @@ export function SummaryModal({
                     </div>
                   </div>
 
+                  {isToday && (
+                    <div className="rounded-md bg-[#16231C] border border-[rgba(222,242,228,0.12)] px-3 py-2 text-[11px] font-mono-tabular text-[#C6D6CB]">
+                      {buildStreakLine(profile.currentStreak, true, profile.isLoggedIn) ??
+                        'Sign in to Reddit to keep a streak.'}{' '}
+                      <span className="text-[#E8B84B]">
+                        Next sheet in {formatCountdown(msUntilNextSheet())}.
+                      </span>
+                    </div>
+                  )}
+
                   {/* 3-Cut Mini Visual Breakdown */}
                   <div className="space-y-2">
                     {run.cuts.map((cut, idx) => {
@@ -241,6 +260,11 @@ export function SummaryModal({
                             <div className="min-w-0">
                               <div className="text-xs font-semibold text-[#F3EFE4] truncate">
                                 0{idx + 1}. {ch.shapeName}
+                                {loneBlades.includes(idx) && (
+                                  <span className="ml-1.5 text-[10px] font-bold uppercase text-[#F6D77E]">
+                                    Lone Blade
+                                  </span>
+                                )}
                               </div>
                               <div className="text-[11px] font-mono-tabular text-[#B8C6BC]">
                                 Goal {targetSmall}/{targetLarge} · You {cut.smallPercent.toFixed(1)}/

@@ -1,4 +1,6 @@
+import { crowdShare, LONE_BLADE_MIN_SAMPLE, loneBladeIndices, tribeAdjective } from './insights';
 import type {
+  CutCloudSummary,
   DailyPuzzle,
   DailyRunSummary,
   FlairTier,
@@ -60,15 +62,63 @@ function tribeLabel(tribe: 'horizontal' | 'vertical' | 'diagonal'): string {
   return 'Diagonal';
 }
 
+/** One square per sheet, Wordle style: scannable in a comment thread. */
+function sheetSquare(accuracy: number, sealTorn: boolean): string {
+  if (sealTorn) return '🟥';
+  if (accuracy >= 98) return '🟩';
+  if (accuracy >= 90) return '🟨';
+  return '🟧';
+}
+
+/**
+ * Last lines of the card: a Lone Blade brag when earned, otherwise the cut that went
+ * against the crowd the most, phrased as a question so replies have something to answer.
+ * Needs the sub's Cut Cloud; without it the card ends on a plain challenge.
+ */
+function buildDebateFooter(
+  run: DailyRunSummary,
+  clouds: ArrayLike<CutCloudSummary | null> | undefined,
+  ownCounted: boolean,
+  subredditName: string
+): string[] {
+  if (!clouds) return ['Same three sheets for everyone today. Can you beat it?'];
+
+  const blades = loneBladeIndices(run, clouds, ownCounted);
+  let best: { idx: number; percent: number } | null = null;
+  run.cuts.forEach((cut, idx) => {
+    const share = crowdShare(clouds[idx] ?? null, cut.tribe, ownCounted);
+    if (share.total < LONE_BLADE_MIN_SAMPLE) return;
+    if (!best || share.percent < best.percent) best = { idx, percent: share.percent };
+  });
+  const pick = best as { idx: number; percent: number } | null;
+  if (!pick) return ['Same three sheets for everyone today. Can you beat it?'];
+
+  const cut = run.cuts[pick.idx]!;
+  const where = `Cut ${pick.idx + 1}`;
+  if (blades.includes(pick.idx)) {
+    return [
+      `🗡️ **Lone Blade** on ${where}: only ${pick.percent}% of r/${subredditName} cut ${tribeAdjective(cut.tribe)}.`,
+      `Which way did you cut Sheet ${pick.idx + 1}?`,
+    ];
+  }
+  return [
+    `${where}: ${pick.percent}% of r/${subredditName} cut ${tribeAdjective(cut.tribe)} like this.`,
+    `Which way did you cut Sheet ${pick.idx + 1}?`,
+  ];
+}
+
 /**
  * Generates a spoiler-free Markdown scorecard for posting directly as a Reddit comment.
  * Reveals accuracy bars, grade, and cutting style without spoiling the exact optimal angle.
+ * `clouds` is the day's Cut Cloud per sheet; `ownCounted` says whether the run is already in it.
  */
 export function buildSpoilerFreeComment(
   puzzle: DailyPuzzle,
   run: DailyRunSummary,
   streak: number,
-  stats: SubredditDailyStats
+  stats: SubredditDailyStats,
+  clouds?: ArrayLike<CutCloudSummary | null>,
+  ownCounted = true
 ): string {
   const issueStr = String(puzzle.issueNumber).padStart(3, '0');
   const rankLine =
@@ -94,11 +144,17 @@ export function buildSpoilerFreeComment(
 
   const streakStr = streak > 1 ? ` · 🔥 ${streak}-Day Streak` : '';
 
+  const squares = run.cuts.map((c) => sheetSquare(c.finalAccuracy, c.sealTorn)).join('');
+  const footer = buildDebateFooter(run, clouds, ownCounted, stats.subredditName);
+
   return [
     `✂️ **CUTLINE #${issueStr}** — **${run.averageAccuracy.toFixed(1)}%** (${run.rankTitle}${rankLine})`,
+    squares,
     '',
     ...cutLines.map((line) => `> ${line}`),
     '',
     `⏱️ ${(run.durationMs / 1000).toFixed(1)}s${streakStr}`,
+    '',
+    ...footer,
   ].join('\n');
 }

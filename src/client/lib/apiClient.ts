@@ -202,7 +202,14 @@ export async function submitDailyRun(payload: SubmitRunRequest): Promise<SubmitR
       subredditStats: stats,
       cutClouds: base.cutClouds ?? [emptyCloud(), emptyCloud(), emptyCloud()],
       leaderboard: nextLeaderboard,
-      spoilerFreeComment: buildSpoilerFreeComment(puzzle, run, profile.currentStreak, stats),
+      spoilerFreeComment: buildSpoilerFreeComment(
+        puzzle,
+        run,
+        profile.currentStreak,
+        stats,
+        base.cutClouds,
+        false
+      ),
       savedToReddit: false,
     };
   }

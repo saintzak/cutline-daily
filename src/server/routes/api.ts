@@ -168,7 +168,9 @@ api.post('/submit', async (c) => {
       puzzle,
       finalRun,
       Math.max(1, profile.currentStreak),
-      lbData.subredditStats
+      lbData.subredditStats,
+      cutClouds,
+      Boolean(userId && username && dayKey === todayKey)
     );
 
     return c.json<SubmitRunResponse>({
@@ -214,16 +216,19 @@ api.post('/share-comment', async (c) => {
       });
     }
 
-    const [rawProfile, lbData] = await Promise.all([
+    const [rawProfile, lbData, cutClouds] = await Promise.all([
       loadRawProfile(userId),
       loadLeaderboardAndStats(dayKey, username),
+      loadCutClouds(dayKey),
     ]);
 
     const commentText = buildSpoilerFreeComment(
       puzzle,
       existingRun,
       Math.max(1, rawProfile.currentStreak),
-      lbData.subredditStats
+      lbData.subredditStats,
+      cutClouds,
+      true
     );
 
     if (existingRun.sharedCommentUrl) {
