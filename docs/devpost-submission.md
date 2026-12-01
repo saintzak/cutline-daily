@@ -19,7 +19,7 @@ devvit, typescript, react, html5-canvas, hono, redis, tailwindcss, vite, web-aud
 - App listing: https://developers.reddit.com/apps/cutline-dailyyyy (leave it private, do not click Publish)
 - Demo post: link to the Cutline post in r/cutline_dailyyyy_dev (the subreddit must stay public until Dec 16, 2026)
 - Code: your public GitHub repo link
-- Video: upload `recordings/cutline-demo-final.mp4` (41 seconds) to YouTube or Vimeo, then paste the link
+- Video (41 seconds): https://youtu.be/klJzzZcDn_E
 
 ---
 
