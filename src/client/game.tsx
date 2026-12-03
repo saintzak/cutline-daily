@@ -385,8 +385,10 @@ export function GameApp() {
       {/* 1. Compact Studio Top Bar */}
       <header className="shrink-0 h-12 px-2.5 sm:px-4 border-b border-[rgba(222,242,228,0.14)] bg-[#16231C] flex items-center justify-between gap-1.5 sm:gap-2">
         <div className="flex items-center gap-1.5 sm:gap-2 min-w-0 shrink">
-          <BladeMarkIcon className="w-4 h-4 text-[#D94B38] shrink-0" />
-          <span className="font-bold tracking-[-0.03em] text-sm sm:text-base text-[#F3EFE4] truncate">
+          <BladeMarkIcon
+            className={`w-4 h-4 text-[#D94B38] shrink-0 ${playingBonus ? 'hidden sm:block' : ''}`}
+          />
+          <span className="font-bold tracking-[-0.03em] text-sm sm:text-base text-[#F3EFE4] shrink-0">
             CUTLINE
           </span>
           <span
@@ -396,7 +398,14 @@ export function GameApp() {
                 : 'bg-[#382C16] border-[rgba(232,184,75,0.4)] text-[#F2D185]'
             }`}
           >
-            {rankedView ? `#${issueStr}` : `PRAC #${issueStr}`}
+            {rankedView ? (
+              `#${issueStr}`
+            ) : (
+              <>
+                <span className="sm:hidden">PRAC</span>
+                <span className="hidden sm:inline">PRACTICE</span>
+              </>
+            )}
           </span>
         </div>
 
@@ -416,7 +425,7 @@ export function GameApp() {
                   setPlayingBonus(false);
                   setActiveCutIndex(idx);
                 }}
-                className={`h-7 px-1.5 sm:px-2 rounded text-[11px] font-mono-tabular font-semibold border transition-colors ${
+                className={`h-7 px-1 sm:px-2 rounded text-[11px] font-mono-tabular font-semibold border transition-colors ${
                   isCurrent
                     ? 'bg-[#F3EFE4] text-[#14201A] border-[#F3EFE4]'
                     : ev
@@ -520,13 +529,13 @@ export function GameApp() {
                 </span>
               </div>
               {cutNudge && (
-                <div className="text-[11px] font-mono-tabular text-[#B8C6BC] truncate mt-0.5">
+                <div className="text-[11px] leading-snug font-mono-tabular text-[#B8C6BC] mt-0.5">
                   {cutNudge}
                 </div>
               )}
-              <div className="text-[11px] font-mono-tabular text-[#E8C97E] truncate mt-0.5">
+              <div className="text-[11px] leading-snug font-mono-tabular text-[#E8C97E] mt-0.5">
                 {playingBonus
-                  ? 'Bonus sheet: not ranked, no streak change. Retry it from the scorecard.'
+                  ? 'Bonus sheet: not ranked, no streak change.'
                   : buildDebateLine(currentEval.tribe, currentCloud, subName, ownCutCounted)}
               </div>
             </div>
@@ -597,8 +606,8 @@ export function GameApp() {
         ) : (
           <div className="text-[#95A99D] truncate">
             {activeChallenge.seal
-              ? 'One slice only · Keep blade clear of the crimson seal'
-              : 'One slice only · Swipe across the cardstock from edge to edge'}
+              ? 'One slice only · Avoid the crimson seal'
+              : 'One slice only · Swipe edge to edge'}
           </div>
         )}
 
